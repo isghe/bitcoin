@@ -610,6 +610,21 @@ std::string LicenseInfo()
            "\n";
 }
 
+#if HAVE_SYSTEM
+static void BlockNotifyCallback(bool initialSync, const CBlockIndex *pBlockIndex)
+{
+    if (initialSync || !pBlockIndex)
+        return;
+
+    std::string strCmd = gArgs.GetArg("-blocknotify", "");
+    if (!strCmd.empty()) {
+        boost::replace_all(strCmd, "%s", pBlockIndex->GetBlockHash().GetHex());
+        std::thread t(runCommandWithOutput, strCmd);
+        t.detach(); // thread runs free
+    }
+}
+#endif
+
 static bool fHaveGenesis = false;
 static Mutex g_genesis_wait_mutex;
 static std::condition_variable g_genesis_wait_cv;
